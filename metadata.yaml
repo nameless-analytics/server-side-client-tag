@@ -2,5 +2,5 @@ homepage: 'https://namelessanalytics.com/'
 documentation: 'https://github.com/nameless-analytics/server-side-client-tag/'
 versions:
 # Latest version
-  - sha: '6f01ff608b0eedd192b4b3fd81a9fb2f759ffff9'
+  - sha: '7995b4977e3888466c81bc92f6181e7324b56c57'
     changeNotes: 'Initial release.'
