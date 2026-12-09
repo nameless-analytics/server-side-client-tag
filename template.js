@@ -3,10 +3,6 @@
 // This client tag template is used to receive and process requests from the Nameless Analytics Client-Side Tracker Tag.
 // --------------------------------------------------------------------------------------------------------------
 
-// --------------------------------------------------------------------------------------------------------------
-// LIBRARIES
-// --------------------------------------------------------------------------------------------------------------
-
 const log = require('logToConsole');
 const getTimestampMillis = require('getTimestampMillis');
 const claimRequest = require('claimRequest');
@@ -963,7 +959,7 @@ function get_source_category(source) {
 }
 
 
-// Whether a session was paid: its medium says so when it has one; without one, an ad's click ID does
+// Whether a session was paid: its medium says so when it has one; without one, an ad click ID does
 function get_channel_paid(medium, campaign_click_id_type) {
   const m = medium || '';
   if (m !== '') return testRegex(channel_patterns.medium_paid, m);
@@ -972,7 +968,7 @@ function get_channel_paid(medium, campaign_click_id_type) {
 
 
 // Where a session came from, the first rule met winning: the medium when it names a place; no source, direct;
-// the source as the list or its name classes it; an ad's click ID from any other site, display; any other site,
+// the source as the list or its name classes it; an ad click ID from any other site, display; any other site,
 // referral; anything else, other. The Nameless Analytics README's channel grouping says each rule.
 function get_channel_grouping(source, medium, campaign_click_id_type) {
   const s = source || '';

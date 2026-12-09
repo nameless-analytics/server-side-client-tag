@@ -1057,6 +1057,13 @@ ___TEMPLATE_PARAMETERS___
                   {
                     "type": "REGEX",
                     "args": [
+                      "^(?!channel_paid$).*"
+                    ],
+                    "errorMessage": "Can\u0027t add/override channel_paid parameter."
+                  },
+                  {
+                    "type": "REGEX",
+                    "args": [
                       "^(?!source$).*"
                     ],
                     "errorMessage": "Can\u0027t add/override source parameter."
@@ -1081,6 +1088,13 @@ ___TEMPLATE_PARAMETERS___
                       "^(?!campaign_click_id$).*"
                     ],
                     "errorMessage": "Can\u0027t add/override campaign_click_id parameter."
+                  },
+                  {
+                    "type": "REGEX",
+                    "args": [
+                      "^(?!campaign_click_id_type$).*"
+                    ],
+                    "errorMessage": "Can\u0027t add/override campaign_click_id_type parameter."
                   },
                   {
                     "type": "REGEX",
@@ -1236,7 +1250,7 @@ ___TEMPLATE_PARAMETERS___
           }
         ],
         "alwaysInSummary": true,
-        "help": "Add or override event parameters to the request in event_data. If a parameter has the same name, it will be overridden.\n\u003cbr\u003e\u003cbr\u003e\nReserved event parameters: \u003cbr\u003e \n• event_type \u003cbr\u003e \n• channel_grouping \u003cbr\u003e \n• source \u003cbr\u003e \n• tld_source \u003cbr\u003e\n• campaign \u003cbr\u003e \n• campaign_id \u003cbr\u003e\n• campaign_click_id \u003cbr\u003e\n• campaign_term \u003cbr\u003e \n• campaign_content \u003cbr\u003e \n• medium \u003cbr\u003e \n• user_agent \u003cbr\u003e \n• browser_name \u003cbr\u003e \n• browser_language \u003cbr\u003e \n• browser_version \u003cbr\u003e \n• device_type \u003cbr\u003e \n• device_vendor \u003cbr\u003e \n• device_model \u003cbr\u003e \n• os_name \u003cbr\u003e \n• os_version \u003cbr\u003e \n• screen_size \u003cbr\u003e \n• viewport_size \u003cbr\u003e\n• city \u003cbr\u003e\n• country \u003cbr\u003e\n• cross_domain_id",
+        "help": "Add or override event parameters to the request in event_data. If a parameter has the same name, it will be overridden.\n\u003cbr\u003e\u003cbr\u003e\nReserved event parameters: \u003cbr\u003e \n• event_type \u003cbr\u003e \n• channel_grouping \u003cbr\u003e \n• channel_paid \u003cbr\u003e \n• source \u003cbr\u003e \n• tld_source \u003cbr\u003e\n• campaign \u003cbr\u003e \n• campaign_id \u003cbr\u003e\n• campaign_click_id \u003cbr\u003e\n• campaign_click_id_type \u003cbr\u003e\n• campaign_term \u003cbr\u003e \n• campaign_content \u003cbr\u003e \n• medium \u003cbr\u003e \n• user_agent \u003cbr\u003e \n• browser_name \u003cbr\u003e \n• browser_language \u003cbr\u003e \n• browser_version \u003cbr\u003e \n• device_type \u003cbr\u003e \n• device_vendor \u003cbr\u003e \n• device_model \u003cbr\u003e \n• os_name \u003cbr\u003e \n• os_version \u003cbr\u003e \n• screen_size \u003cbr\u003e \n• viewport_size \u003cbr\u003e\n• city \u003cbr\u003e\n• country \u003cbr\u003e\n• cross_domain_id",
         "defaultValue": false,
         "displayName": "Event parameters"
       },
@@ -1279,6 +1293,13 @@ ___TEMPLATE_PARAMETERS___
                   {
                     "type": "REGEX",
                     "args": [
+                      "^(?!channel_paid$).*"
+                    ],
+                    "errorMessage": "Can\u0027t add/override channel_paid parameter."
+                  },
+                  {
+                    "type": "REGEX",
+                    "args": [
                       "^(?!source$).*"
                     ],
                     "errorMessage": "Can\u0027t add/override source parameter."
@@ -1303,6 +1324,13 @@ ___TEMPLATE_PARAMETERS___
                       "^(?!campaign_click_id$).*"
                     ],
                     "errorMessage": "Can\u0027t add/override campaign_click_id parameter."
+                  },
+                  {
+                    "type": "REGEX",
+                    "args": [
+                      "^(?!campaign_click_id_type$).*"
+                    ],
+                    "errorMessage": "Can\u0027t add/override campaign_click_id_type parameter."
                   },
                   {
                     "type": "REGEX",
@@ -1450,7 +1478,7 @@ ___TEMPLATE_PARAMETERS___
           }
         ],
         "alwaysInSummary": true,
-        "help": "Remove event parameters from the request in event_data. If a parameter has the same name, it will be overridden.\n\u003cbr\u003e\u003cbr\u003e\nReserved event parameters: \u003cbr\u003e \n• event_type \u003cbr\u003e \n• channel_grouping \u003cbr\u003e \n• source \u003cbr\u003e \n• tld_source \u003cbr\u003e\n• campaign \u003cbr\u003e \n• campaign_id \u003cbr\u003e\n• campaign_click_id \u003cbr\u003e\n• campaign_term \u003cbr\u003e \n• campaign_content \u003cbr\u003e \n• medium \u003cbr\u003e \n• user_agent \u003cbr\u003e \n• browser_name \u003cbr\u003e \n• browser_language \u003cbr\u003e \n• browser_version \u003cbr\u003e \n• device_type \u003cbr\u003e \n• device_vendor \u003cbr\u003e \n• device_model \u003cbr\u003e \n• os_name \u003cbr\u003e \n• os_version \u003cbr\u003e \n• screen_size \u003cbr\u003e \n• viewport_size \u003cbr\u003e\n• city \u003cbr\u003e\n• country \u003cbr\u003e\n• cross_domain_id",
+        "help": "Remove event parameters from the request in event_data. If a parameter has the same name, it will be overridden.\n\u003cbr\u003e\u003cbr\u003e\nReserved event parameters: \u003cbr\u003e \n• event_type \u003cbr\u003e \n• channel_grouping \u003cbr\u003e \n• channel_paid \u003cbr\u003e \n• source \u003cbr\u003e \n• tld_source \u003cbr\u003e\n• campaign \u003cbr\u003e \n• campaign_id \u003cbr\u003e\n• campaign_click_id \u003cbr\u003e\n• campaign_click_id_type \u003cbr\u003e\n• campaign_term \u003cbr\u003e \n• campaign_content \u003cbr\u003e \n• medium \u003cbr\u003e \n• user_agent \u003cbr\u003e \n• browser_name \u003cbr\u003e \n• browser_language \u003cbr\u003e \n• browser_version \u003cbr\u003e \n• device_type \u003cbr\u003e \n• device_vendor \u003cbr\u003e \n• device_model \u003cbr\u003e \n• os_name \u003cbr\u003e \n• os_version \u003cbr\u003e \n• screen_size \u003cbr\u003e \n• viewport_size \u003cbr\u003e\n• city \u003cbr\u003e\n• country \u003cbr\u003e\n• cross_domain_id",
         "defaultValue": false,
         "displayName": ""
       }
@@ -1884,6 +1912,32 @@ ___TEMPLATE_PARAMETERS___
   },
   {
     "type": "GROUP",
+    "name": "platform_settings",
+    "displayName": "Nameless Analytics platform",
+    "groupStyle": "ZIPPY_OPEN",
+    "subParams": [
+      {
+        "type": "TEXT",
+        "name": "platform_code",
+        "displayName": "Project code",
+        "simpleValueType": true,
+        "valueValidators": [
+          {
+            "type": "REGEX",
+            "errorMessage": "Enter the project\u0027s code as the platform gives it (na- and 12 letters or digits), typed rather than a variable. Several codes are separated by spaces.",
+            "args": [
+              "^\\s*(na-[a-z0-9]{12}(\\s+na-[a-z0-9]{12})*)?\\s*$"
+            ]
+          }
+        ],
+        "valueHint": "(not set)",
+        "help": "Only for the Nameless Analytics platform: leave it empty if you don\u0027t use it.\n\u003cbr\u003e\u003cbr\u003e\nThe code of the platform project that reads this server container: the value of the project\u0027s Google Cloud label \u003ccode\u003enameless_analytics\u003c/code\u003e. GTM monitoring reads the container only when the code is in it. If several projects share the container, enter each code separated by a space.",
+        "alwaysInSummary": true
+      }
+    ]
+  },
+  {
+    "type": "GROUP",
     "name": "credits",
     "displayName": "Info",
     "groupStyle": "ZIPPY_OPEN",
@@ -1891,7 +1945,7 @@ ___TEMPLATE_PARAMETERS___
       {
         "type": "LABEL",
         "name": "info",
-        "displayName": "\u003cb\u003eNameless Analytics Server-Side client tag | Beta version 1.0\u003c/b\u003e\u003cbr\u003e\nBeta version: 1.0. \n\u003cbr\u003e\nRead more about the \n\u003ca href\u003d\"https://github.com/nameless-analytics/nameless-analytics\" target\u003d\u0027_blank\u0027 rel\u003d\"noopener\"\u003eNameless Analytics project\u003c/a\u003e or the \u003ca href\u003d\"https://github.com/nameless-analytics/nameless-analytics-server-tag\" target\u003d\u0027_blank\u0027 rel\u003d\"noopener\"\u003eServer-side Client Tag\u003c/a\u003e.\n\u003cbr\u003e\nOfficial website \u003ca href\u003d\"https://namelessanalytics.com/?utm_source\u003dtagmanager.google.com\u0026utm_medium\u003dreferral\u0026utm_campaign\u003dss_analytics_tag\" target\u003d\u0027_blank\u0027 rel\u003d\"noopener\"\u003eNameless Analytics\u003c/a\u003e\n\u003cbr\u003e\nCreated by \u003ca href\u003d\"https://tommasomoretti.com/?utm_source\u003dtagmanager.google.com\u0026utm_medium\u003dreferral\u0026utm_campaign\u003dss_analytics_tag\" target\u003d\u0027_blank\u0027 rel\u003d\"noopener\"\u003eTommaso Moretti\u003c/a\u003e\n\u003cbr\u003e\u003cbr\u003e"
+        "displayName": "\u003cb\u003eNameless Analytics Server-Side client tag | Beta version 1.0\u003c/b\u003e\u003cbr\u003e\nBeta version: 1.0. \n\u003cbr\u003e\nRead more about the \n\u003ca href\u003d\"https://github.com/nameless-analytics/nameless-analytics\" target\u003d\u0027_blank\u0027 rel\u003d\"noopener\"\u003eNameless Analytics project\u003c/a\u003e or the \u003ca href\u003d\"https://github.com/nameless-analytics/server-side-client-tag\" target\u003d\u0027_blank\u0027 rel\u003d\"noopener\"\u003eServer-side Client Tag\u003c/a\u003e.\n\u003cbr\u003e\nOfficial website \u003ca href\u003d\"https://namelessanalytics.com/?utm_source\u003dtagmanager.google.com\u0026utm_medium\u003dreferral\u0026utm_campaign\u003dss_analytics_tag\" target\u003d\u0027_blank\u0027 rel\u003d\"noopener\"\u003eNameless Analytics\u003c/a\u003e\n\u003cbr\u003e\nCreated by \u003ca href\u003d\"https://tommasomoretti.com/?utm_source\u003dtagmanager.google.com\u0026utm_medium\u003dreferral\u0026utm_campaign\u003dss_analytics_tag\" target\u003d\u0027_blank\u0027 rel\u003d\"noopener\"\u003eTommaso Moretti\u003c/a\u003e\n\u003cbr\u003e\u003cbr\u003e"
       }
     ]
   }
@@ -1903,10 +1957,6 @@ ___SANDBOXED_JS_FOR_SERVER___
 // --------------------------------------------------------------------------------------------------------------
 // NAMELESS ANALYTICS | SERVER SIDE | CLIENT TAG
 // This client tag template is used to receive and process requests from the Nameless Analytics Client-Side Tracker Tag.
-// --------------------------------------------------------------------------------------------------------------
-
-// --------------------------------------------------------------------------------------------------------------
-// LIBRARIES
 // --------------------------------------------------------------------------------------------------------------
 
 const log = require('logToConsole');
@@ -2865,7 +2915,7 @@ function get_source_category(source) {
 }
 
 
-// Whether a session was paid: its medium says so when it has one; without one, an ad's click ID does
+// Whether a session was paid: its medium says so when it has one; without one, an ad click ID does
 function get_channel_paid(medium, campaign_click_id_type) {
   const m = medium || '';
   if (m !== '') return testRegex(channel_patterns.medium_paid, m);
@@ -2874,7 +2924,7 @@ function get_channel_paid(medium, campaign_click_id_type) {
 
 
 // Where a session came from, the first rule met winning: the medium when it names a place; no source, direct;
-// the source as the list or its name classes it; an ad's click ID from any other site, display; any other site,
+// the source as the list or its name classes it; an ad click ID from any other site, display; any other site,
 // referral; anything else, other. The Nameless Analytics README's channel grouping says each rule.
 function get_channel_grouping(source, medium, campaign_click_id_type) {
   const s = source || '';
@@ -5058,3 +5108,5 @@ setup: ''
 ___NOTES___
 
 Created on 31/12/2025, 13:51:44
+
+

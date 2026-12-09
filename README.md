@@ -42,6 +42,8 @@ For an overview of how Nameless Analytics works [start from here](https://github
 - [Advanced settings](#advanced-settings)
   - [Send data to custom endpoint](#send-data-to-custom-endpoint)
   - [Enable logs in debug view](#enable-logs-in-debug-view)
+- [Nameless Analytics platform](#nameless-analytics-platform)
+  - [Project code](#project-code)
 - [Verifying the setup](#verifying-the-setup)
 
 
@@ -291,6 +293,18 @@ A forwarding failure does not roll back Firestore or BigQuery. Check `processing
 
 ### Enable logs in debug view
 Print processing details in GTM Server Preview. **Disabled by default.** Enable it while validating or diagnosing the implementation.
+
+
+
+## Nameless Analytics platform
+### Project code
+Only for the [Nameless Analytics platform](https://namelessanalytics.com): leave it empty if you don't use it.
+
+Enter the code of the platform project that reads this server container. It is the value of the project's Google Cloud label `nameless_analytics`: `na-` followed by 12 letters or digits. Type the code itself, not a GTM variable. If several projects share the container, enter each code separated by a space.
+
+GTM monitoring reads the container through the platform's service account, which must be added to the container as a user with Read permission. It reads the container only when the code is in it, so only someone who can edit the container can give the platform access.
+
+The client doesn't use the code: no event carries it and it is not stored.
 
 
 
