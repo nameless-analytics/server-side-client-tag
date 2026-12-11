@@ -28,6 +28,7 @@ const setCookie = require('setCookie');
 const computeEffectiveTldPlusOne = require('computeEffectiveTldPlusOne');
 const BigQuery = require('BigQuery');
 const Firestore = require('Firestore');
+const Promise = require('Promise');
 const sendHttpRequest = require('sendHttpRequest');
 const createRegex = require('createRegex');
 const testRegex = require('testRegex');
@@ -1219,6 +1220,7 @@ function validate_reserved_parameters(payload) {
     'user_date',
     'client_id',
     'sessions',
+    'user_session_count',
     'user_channel_grouping',
     'user_channel_paid',
     'user_source',
@@ -2183,9 +2185,8 @@ function return_response(event_data, status_code, message, processing_status) {
 
 function send_to_firestore(event_data) {
   const project_id = data.bq_project_id;
-  const queries = [['client_id', '==', event_data.client_id]];
-  const collection_path = 'users';
-  const document_path = collection_path + '/' + event_data.client_id;
+  const user_path = 'users/' + event_data.client_id;
+  const session_path = user_path + '/sessions/' + event_data.session_id;
   var transaction_result;
   var request_validated = false;
 
@@ -2193,9 +2194,8 @@ function send_to_firestore(event_data) {
     transaction_result = null;
     request_validated = false;
 
-    const query_options = {
+    const read_options = {
       projectId: project_id,
-      limit: 1,
       transaction: transaction
     };
     const write_options = {
@@ -2204,18 +2204,24 @@ function send_to_firestore(event_data) {
       transaction: transaction
     };
 
-    return Firestore.query(collection_path, queries, query_options)
+    // Read user and session documents
+    return Promise.all([
+      read_document(user_path, read_options),
+      read_document(session_path, read_options)
+    ])
       .then((documents) => {
+        const firestore_data = documents[0];
+        const last_session = documents[1] || get_legacy_session(firestore_data, event_data.session_id);
 
         // REJECT REQUESTS (orphan events)
-        if (event_data.event_name !== 'page_view' && documents.length === 0) {
+        if (event_data.event_name !== 'page_view' && !firestore_data) {
           transaction_result = {
             status: false,
             status_code: 400,
             message: "🔴 Orphan event: user doesn't exist in Firestore. Trigger a page_view event first to create a new user and a new session"
           };
           return transaction_result;
-        } else if (event_data.event_name !== 'page_view' && !documents[0].data.sessions.some(s => s.session_id === event_data.session_id)) {
+        } else if (event_data.event_name !== 'page_view' && !last_session) {
           transaction_result = {
             status: false,
             status_code: 400,
@@ -2227,7 +2233,7 @@ function send_to_firestore(event_data) {
         request_validated = true;
 
         // If user does not exist in Firestore
-        if (documents.length === 0) {
+        if (!firestore_data) {
           const firestore_data = {
             user_date: event_data.event_date,
             client_id: event_data.client_id,
@@ -2248,40 +2254,7 @@ function send_to_firestore(event_data) {
             user_language: event_data.event_data.browser_language,
             user_first_session_timestamp: (event_data.event_name === 'page_view') ? event_data.event_timestamp : null,
             user_last_session_timestamp: (event_data.event_name === 'page_view') ? event_data.event_timestamp : null,
-            sessions: [{
-              session_date: event_data.event_date,
-              session_id: event_data.session_id,
-              session_number: 1,
-              cross_domain_session: (event_data.event_data.cross_domain_id) ? 'Yes' : 'No',
-              session_channel_grouping: event_data.event_data.channel_grouping,
-              session_channel_paid: event_data.event_data.channel_paid,
-              session_source: event_data.event_data.source,
-              session_tld_source: event_data.event_data.tld_source,
-              session_campaign: event_data.event_data.campaign,
-              session_campaign_id: event_data.event_data.campaign_id,
-              session_campaign_click_id: event_data.event_data.campaign_click_id,
-              session_campaign_click_id_type: event_data.event_data.campaign_click_id_type,
-              session_campaign_term: event_data.event_data.campaign_term,
-              session_campaign_content: event_data.event_data.campaign_content,
-              session_medium: event_data.event_data.medium,
-              session_device_type: event_data.event_data.device_type,
-              session_country: event_data.event_data.country,
-              session_city: event_data.event_data.city,
-              session_language: event_data.event_data.browser_language,
-              session_hostname: event_data.page_data.page_hostname,
-              session_browser_name: event_data.event_data.browser_name,
-              session_landing_page_category: event_data.page_data.page_category,
-              session_landing_page_url: event_data.page_data.page_url,
-              session_landing_page_path: event_data.page_data.page_path,
-              session_landing_page_title: event_data.page_data.page_title,
-              session_exit_page_category: event_data.page_data.page_category,
-              session_exit_page_url: event_data.page_data.page_url,
-              session_exit_page_path: event_data.page_data.page_path,
-              session_exit_page_title: event_data.page_data.page_title,
-              session_start_timestamp: (event_data.event_name === 'page_view') ? event_data.event_timestamp : null,
-              session_end_timestamp: event_data.event_timestamp,
-              user_id: event_data.session_data.user_id || null
-            }]
+            user_session_count: 1
           };
 
           // Add user parameters to Firestore
@@ -2291,28 +2264,20 @@ function send_to_firestore(event_data) {
             }
           }
 
-          // Add session parameters to Firestore
-          for (var key in event_data.session_data) {
-            if (event_data.session_data.hasOwnProperty(key)) {
-              firestore_data.sessions[0][key] = event_data.session_data[key];
-            }
-          }
+          const new_session = build_new_session(event_data, 1);
 
           transaction_result = {
             status: true,
             action: 'create_user',
-            firestore_data: firestore_data
+            firestore_data: firestore_data,
+            session_data: new_session
           };
 
-          return Firestore.write(document_path, firestore_data, write_options);
+          return Firestore.write(user_path, firestore_data, write_options)
+            .then(() => Firestore.write(session_path, new_session, write_options));
         }
 
         // If user exists in Firestore
-        const firestore_data = documents[0].data;
-        const sessions_data = firestore_data.sessions;
-        const last_session = sessions_data.filter(s => s.session_id === event_data.session_id)[0];
-        const actual_last_session = sessions_data.length > 0 ? sessions_data[sessions_data.length - 1] : null;
-
         // Update user values in Firestore from current user data if not already exists or has a not null value
         const protected_user_keys = [
           "user_date",
@@ -2332,8 +2297,11 @@ function send_to_firestore(event_data) {
           "user_city",
           "user_language",
           "user_first_session_timestamp",
-          "user_last_session_timestamp"
+          "user_last_session_timestamp",
+          "user_session_count"
         ];
+
+        var user_changed = false;
 
         Object.keys(event_data.user_data).forEach(function (key) {
           const value = event_data.user_data[key];
@@ -2343,63 +2311,28 @@ function send_to_firestore(event_data) {
 
           if (firestore_data[key] !== value) {
             firestore_data[key] = value;
+            user_changed = true;
           }
         });
 
         // If session doesn't exist in Firestore
         if (!last_session) {
+          const session_number = get_session_count(firestore_data) + 1;
+
+          firestore_data.user_session_count = session_number;
           firestore_data.user_last_session_timestamp = event_data.event_timestamp;
 
-          const new_session = {
-            session_date: event_data.event_date,
-            session_id: event_data.session_id,
-            session_number: actual_last_session ? actual_last_session.session_number + 1 : 1,
-            cross_domain_session: (event_data.event_data.cross_domain_id) ? 'Yes' : 'No',
-            session_channel_grouping: event_data.event_data.channel_grouping,
-            session_channel_paid: event_data.event_data.channel_paid,
-            session_source: event_data.event_data.source,
-            session_tld_source: event_data.event_data.tld_source,
-            session_campaign: event_data.event_data.campaign,
-            session_campaign_id: event_data.event_data.campaign_id,
-            session_campaign_click_id: event_data.event_data.campaign_click_id,
-            session_campaign_click_id_type: event_data.event_data.campaign_click_id_type,
-            session_campaign_term: event_data.event_data.campaign_term,
-            session_campaign_content: event_data.event_data.campaign_content,
-            session_medium: event_data.event_data.medium,
-            session_device_type: event_data.event_data.device_type,
-            session_country: event_data.event_data.country,
-            session_city: event_data.event_data.city,
-            session_language: event_data.event_data.browser_language,
-            session_hostname: event_data.page_data.page_hostname,
-            session_browser_name: event_data.event_data.browser_name,
-            session_landing_page_category: (event_data.page_data.page_category) ? event_data.page_data.page_category : null,
-            session_landing_page_url: event_data.page_data.page_url,
-            session_landing_page_path: event_data.page_data.page_path,
-            session_landing_page_title: event_data.page_data.page_title,
-            session_exit_page_category: (event_data.page_data.page_category) ? event_data.page_data.page_category : null,
-            session_exit_page_url: event_data.page_data.page_url,
-            session_exit_page_path: event_data.page_data.page_path,
-            session_exit_page_title: event_data.page_data.page_title,
-            session_start_timestamp: (event_data.event_name === 'page_view') ? event_data.event_timestamp : null,
-            session_end_timestamp: event_data.event_timestamp,
-            user_id: event_data.session_data.user_id || null
-          };
+          const new_session = build_new_session(event_data, session_number);
 
-          // Add session parameters for Firestore
-          for (var key in event_data.session_data) {
-            if (event_data.session_data.hasOwnProperty(key)) {
-              new_session[key] = event_data.session_data[key];
-            }
-          }
-
-          firestore_data.sessions.push(new_session);
           transaction_result = {
             status: true,
             action: 'add_session',
-            firestore_data: firestore_data
+            firestore_data: firestore_data,
+            session_data: new_session
           };
 
-          return Firestore.write(document_path, firestore_data, write_options);
+          return Firestore.write(user_path, firestore_data, write_options)
+            .then(() => Firestore.write(session_path, new_session, write_options));
         }
 
         // If session exists in Firestore
@@ -2472,10 +2405,17 @@ function send_to_firestore(event_data) {
         transaction_result = {
           status: true,
           action: 'update_session',
-          firestore_data: firestore_data
+          firestore_data: firestore_data,
+          session_data: last_session
         };
 
-        return Firestore.write(document_path, firestore_data, write_options);
+        // Write user data only if changed
+        if (!user_changed) {
+          return Firestore.write(session_path, last_session, write_options);
+        }
+
+        return Firestore.write(user_path, firestore_data, write_options)
+          .then(() => Firestore.write(session_path, last_session, write_options));
       });
   }, { projectId: project_id })
     .then(
@@ -2490,10 +2430,7 @@ function send_to_firestore(event_data) {
 
         set_request_cookies(event_data);
         log_firestore_transaction_result(transaction_result, true);
-
-        if (!enrich_event_data_from_firestore(event_data, transaction_result.firestore_data)) {
-          return { status: false, status_code: 500, message: '🔴 Firestore request failed' };
-        }
+        enrich_event_data_from_firestore(event_data, transaction_result.firestore_data, transaction_result.session_data);
 
         return { status: true, status_code: 200, message: '🟢 Request claimed successfully' };
       },
@@ -2515,6 +2452,87 @@ function send_to_firestore(event_data) {
 }
 
 
+// Read Firestore document, null if not found
+function read_document(path, options) {
+  return Firestore.read(path, options).then(
+    (document) => document.data,
+    (error) => {
+      if (error && error.reason === 'not_found') { return null; }
+      return Promise.create((resolve, reject) => reject(error));
+    }
+  );
+}
+
+
+// Build new session data
+function build_new_session(event_data, session_number) {
+  const new_session = {
+    session_date: event_data.event_date,
+    session_id: event_data.session_id,
+    session_number: session_number,
+    cross_domain_session: (event_data.event_data.cross_domain_id) ? 'Yes' : 'No',
+    session_channel_grouping: event_data.event_data.channel_grouping,
+    session_channel_paid: event_data.event_data.channel_paid,
+    session_source: event_data.event_data.source,
+    session_tld_source: event_data.event_data.tld_source,
+    session_campaign: event_data.event_data.campaign,
+    session_campaign_id: event_data.event_data.campaign_id,
+    session_campaign_click_id: event_data.event_data.campaign_click_id,
+    session_campaign_click_id_type: event_data.event_data.campaign_click_id_type,
+    session_campaign_term: event_data.event_data.campaign_term,
+    session_campaign_content: event_data.event_data.campaign_content,
+    session_medium: event_data.event_data.medium,
+    session_device_type: event_data.event_data.device_type,
+    session_country: event_data.event_data.country,
+    session_city: event_data.event_data.city,
+    session_language: event_data.event_data.browser_language,
+    session_hostname: event_data.page_data.page_hostname,
+    session_browser_name: event_data.event_data.browser_name,
+    session_landing_page_category: (event_data.page_data.page_category) ? event_data.page_data.page_category : null,
+    session_landing_page_url: event_data.page_data.page_url,
+    session_landing_page_path: event_data.page_data.page_path,
+    session_landing_page_title: event_data.page_data.page_title,
+    session_exit_page_category: (event_data.page_data.page_category) ? event_data.page_data.page_category : null,
+    session_exit_page_url: event_data.page_data.page_url,
+    session_exit_page_path: event_data.page_data.page_path,
+    session_exit_page_title: event_data.page_data.page_title,
+    session_start_timestamp: (event_data.event_name === 'page_view') ? event_data.event_timestamp : null,
+    session_end_timestamp: event_data.event_timestamp,
+    user_id: event_data.session_data.user_id || null
+  };
+
+  // Add session parameters for Firestore
+  for (var key in event_data.session_data) {
+    if (event_data.session_data.hasOwnProperty(key)) {
+      new_session[key] = event_data.session_data[key];
+    }
+  }
+
+  return new_session;
+}
+
+
+// Get user sessions count
+function get_session_count(firestore_data) {
+  if (getType(firestore_data.user_session_count) === 'number') { return firestore_data.user_session_count; }
+
+  // Legacy: user documents created before the sessions collection keep sessions in an array
+  const sessions_data = firestore_data.sessions;
+  if (getType(sessions_data) === 'array' && sessions_data.length > 0) {
+    return sessions_data[sessions_data.length - 1].session_number;
+  }
+
+  return 0;
+}
+
+
+// Legacy: get session from the sessions array of user documents created before the sessions collection
+function get_legacy_session(firestore_data, session_id) {
+  if (!firestore_data || getType(firestore_data.sessions) !== 'array') { return null; }
+  return firestore_data.sessions.filter(s => s.session_id === session_id)[0];
+}
+
+
 // Set cookies
 function set_request_cookies(event_data) {
   if (event_origin !== 'Website') { return; }
@@ -2528,9 +2546,9 @@ function set_request_cookies(event_data) {
 
 
 // Add user and session data to Google BigQuery
-function enrich_event_data_from_firestore(event_data, firestore_data) {
+function enrich_event_data_from_firestore(event_data, firestore_data, session_data) {
   for (var key in firestore_data) {
-    if (firestore_data.hasOwnProperty(key) && key !== 'sessions') {
+    if (firestore_data.hasOwnProperty(key) && key !== 'sessions' && key !== 'user_session_count') {
       event_data.user_data[key] = firestore_data[key];
     }
   }
@@ -2539,15 +2557,10 @@ function enrich_event_data_from_firestore(event_data, firestore_data) {
   Object.delete(event_data.user_data, 'user_date');
   Object.delete(event_data.user_data, 'client_id');
 
-  const stored_session = firestore_data.sessions.filter(s => s.session_id === event_data.session_id)[0];
-  if (!stored_session) { return false; }
-
-  event_data.session_data = JSON.parse(JSON.stringify(stored_session));
+  event_data.session_data = JSON.parse(JSON.stringify(session_data));
   event_data.session_date = event_data.session_data.session_date;
   Object.delete(event_data.session_data, 'session_date');
   Object.delete(event_data.session_data, 'session_id');
-
-  return true;
 }
 
 
@@ -2565,7 +2578,7 @@ function log_firestore_transaction_result(transaction_result, success) {
     log('👉 Session exist');
   }
 
-  log('👉 Payload to send: ', transaction_result.firestore_data);
+  log('👉 Payload to send: ', { user: transaction_result.firestore_data, session: transaction_result.session_data });
 
   if (!success) { return; }
 
