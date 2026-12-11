@@ -2,10 +2,11 @@
 
 The Nameless Analytics Server-side Client Tag claims and validates requests from the [Nameless Analytics Client-side Tracker Tag](https://github.com/nameless-analytics/client-side-tracker-tag/) and the [Streaming Protocol](https://github.com/nameless-analytics/nameless-analytics/tree/main/streaming-protocol), enriches them with user and session data, writes events to Firestore and BigQuery, and can forward them to an external endpoint.
 
-For an overview of how Nameless Analytics works [start from here](https://github.com/nameless-analytics/nameless-analytics/#overview).
+For an overview of how Nameless Analytics works, see the [main README](https://github.com/nameless-analytics/nameless-analytics/#overview).
 
 
-### 🚧 Nameless Analytics and the documentation are currently in beta and subject to change
+> [!NOTE]
+> Nameless Analytics and its documentation are in beta and may change.
 
 
 ## Table of Contents
@@ -66,7 +67,7 @@ Firestore keeps the latest stored value for each user, while BigQuery preserves 
 
 <details><summary>Reserved user parameters</summary>
 
-These user parameters are reserved and can't be modified:
+These user parameters are reserved and cannot be modified:
 - user_date
 - client_id
 - sessions
@@ -78,9 +79,9 @@ These user parameters are reserved and can't be modified:
 - user_campaign_id
 - user_campaign_click_id
 - user_campaign_click_id_type
+- user_campaign_term
 - user_campaign_content
 - user_medium
-- user_campaign_term
 - user_device_type
 - user_country
 - user_city
@@ -91,12 +92,12 @@ These user parameters are reserved and can't be modified:
 </details>
 
 #### Add/override user level parameters
-Add custom fields to every tracked event, one row per field with **Param name** and **Param value**. A matching field received from the Client-side Tracker Configuration Variable is replaced before Firestore enrichment.
+Add custom fields to every tracked event, one row per field with **Param name** and **Param value**. A matching field received from the Configuration Variable is replaced before Firestore enrichment.
 
 #### Remove user level parameters
 Remove matching custom fields from the incoming `user_data` object after server-side additions are applied. The table takes **Param name** only.
 
-This option does not currently delete a value already stored in Firestore. For an existing user, the stored value can therefore be added back to the enriched event.
+Removal applies to the incoming request. Values already stored on the user in Firestore are kept and continue to enrich the event.
 
 
 
@@ -104,14 +105,14 @@ This option does not currently delete a value already stored in Firestore. For a
 ### Session parameters
 Custom session parameters are received in `session_data` and persisted with the session. Accepted values are strings, integers, floats, booleans and JSON-compatible values.
 
-Firestore keeps the latest stored value for the session, while BigQuery preserves the value attached to each enriched event. Server-side additions and removals are applied after the Client-side Tracker Configuration Variable. See [Parameter hierarchy](https://github.com/nameless-analytics/nameless-analytics/#parameter-hierarchy).
+Firestore keeps the latest stored value for the session, while BigQuery preserves the value attached to each enriched event. Server-side additions and removals are applied after the Configuration Variable. See [Parameter hierarchy](https://github.com/nameless-analytics/nameless-analytics/#parameter-hierarchy).
 
 > [!WARNING]
 > Custom session parameters increase the size of the Firestore user document. See [Firestore 1 MiB document limit](https://github.com/nameless-analytics/nameless-analytics/blob/main/setup-guides/TROUBLESHOOTING-GUIDE.md#firestore-1-mib-document-limit).
 
 <details><summary>Reserved session parameters</summary>
 
-These session parameters are reserved and can't be modified:
+These session parameters are reserved and cannot be modified:
 - session_date
 - session_id
 - user_id
@@ -151,12 +152,12 @@ These session parameters are reserved and can't be modified:
 Provide the optional `user_id` at session level. An existing non-null session value remains unchanged during normal events; use `login` to replace it and `logout` to clear it. See [User ID lifecycle](https://github.com/nameless-analytics/nameless-analytics/#user-id-lifecycle).
 
 #### Add/override session level parameters
-Add custom fields to every tracked event. A matching field received from the Client-side Tracker Configuration Variable is replaced before Firestore enrichment.
+Add custom fields to every tracked event. A matching field received from the Configuration Variable is replaced before Firestore enrichment.
 
 #### Remove session level parameters
 Remove matching custom fields from the incoming `session_data` object after server-side additions are applied.
 
-This option does not currently delete a value already stored in Firestore. For an existing session, the stored value can therefore be added back to the enriched event.
+Removal applies to the incoming request. Values already stored on the session in Firestore are kept and continue to enrich the event.
 
 
 
@@ -168,7 +169,7 @@ The browser resolves `dataLayer`, Configuration Variable and Client-side Tracker
 
 <details><summary>Reserved event parameters</summary>
 
-These event parameters are reserved and can't be modified:
+These event parameters are reserved and cannot be modified:
 - event_type
 - channel_grouping
 - channel_paid
@@ -191,9 +192,9 @@ These event parameters are reserved and can't be modified:
 - os_version
 - screen_size
 - viewport_size
-- tld_source
-- city
 - country
+- city
+- tld_source
 - cross_domain_id
 
 </details>
@@ -208,16 +209,16 @@ Remove custom fields before storage. Removal runs after server-side additions, s
 
 ## Client settings
 ### Endpoint path
-Enter the dedicated request path beginning with `/` and without a trailing slash. It must exactly match the [Endpoint path](https://github.com/nameless-analytics/client-side-tracker-configuration-variable/#endpoint-path) in the Client-side Tracker Configuration Variable.
+Enter the dedicated request path beginning with `/` and without a trailing slash. It must exactly match the [Endpoint path](https://github.com/nameless-analytics/client-side-tracker-configuration-variable/#endpoint-path) in the Configuration Variable.
 
-The client claims only requests whose path matches this value. Avoid using a path claimed by another client in the same server container.
+The Server-side Client Tag claims only requests whose path matches this value. Avoid using a path claimed by another client in the same server container.
 
 ### Accept requests from authorized domains only
 Grouped under **Security rules**. Restrict requests to the domains listed under **Authorized domains**. This option is off by default, so every origin is accepted until it is enabled; enable it for production containers.
 
-Enter bare domain names without protocol, path or trailing slash. The comparison uses the registrable domain, so one entry covers its subdomains. Include every production, staging and cross-domain participant.
+Enter bare domain names without protocol, path or trailing slash. The comparison uses the registrable domain (eTLD+1), so one entry covers its subdomains. Include every production, staging and cross-domain participant.
 
-When filtering is enabled, requests without an `Origin` header are rejected. Browser tracking supplies it automatically; Streaming Protocol and other backend implementations must set it explicitly. Because callers can reproduce an `Origin` header, this setting is an origin filter rather than authentication.
+When filtering is enabled, requests without an `Origin` header are rejected. Browser tracking supplies it automatically; Streaming Protocol and other backend implementations must set it explicitly. Backend events are authenticated by the Streaming Protocol API key.
 
 ### Reject requests by IP
 Reject requests whose source address exactly matches an entry in **Banned IPs**. Add one IPv4 or IPv6 address per row under **Internet Protocol address**.
@@ -225,7 +226,7 @@ Reject requests whose source address exactly matches an entry in **Banned IPs**.
 Use an edge rate limiter or WAF for broader traffic control; this list is intended for known addresses.
 
 ### Enable Bot protection
-Reject requests when the `User-Agent` contains one of the built-in signatures. Matching is case-insensitive and can produce false positives, so verify legitimate automated integrations before enabling it. The phone brand Cubot is not read as `bot`.
+Reject requests when the `User-Agent` contains one of the built-in signatures. Matching is case-insensitive and can produce false positives, so verify legitimate automated integrations before enabling it.
 
 <details><summary>Built-in User-Agent signatures</summary>
 
@@ -238,18 +239,16 @@ Reject requests when the `User-Agent` contains one of the built-in signatures. M
 
 Two further `User-Agent` checks are always active, even when general bot protection is disabled:
 
-- a missing or empty value is rejected;
+- A missing or empty value is rejected.
 - Streaming Protocol requests must use exactly `Nameless Analytics - Streaming Protocol`.
 
 ### Request body validation
-The endpoint accepts `POST` requests containing a valid JSON object. Before storage, the client validates the payload structure, required fields, value types, dates and identifier formats. Unsupported top-level fields are not accepted.
+The endpoint accepts `POST` requests containing a valid JSON object. Before storage, the Server-side Client Tag validates the payload structure, required fields, value types, dates and identifier formats. Unsupported top-level fields are not accepted.
 
-The Client-side Tracker Tag builds the website payload automatically. Backend implementations should follow the [Streaming Protocol request requirements](https://github.com/nameless-analytics/nameless-analytics/blob/main/streaming-protocol/STREAMING-PROTOCOL.md#request-requirements). Except for the `get_user_data` handshake, a website `page_view` must create the user and session before later events can use them.
+The Client-side Tracker Tag builds the website payload automatically. Backend implementations should follow the [Streaming Protocol request requirements](https://github.com/nameless-analytics/nameless-analytics/blob/main/streaming-protocol/STREAMING-PROTOCOL.md#request-requirements). Every event except `page_view` and the cross-domain `get_user_data` request needs an existing user and session, created by a website `page_view`.
 
 ### Cross-domain ID validation
-The client accepts `cross_domain_id` only when it follows the server-issued session ID format: two groups of 15 alphanumeric characters separated by an underscore.
-
-An invalid value is ignored without rejecting the event. The request continues with the destination's local cookies when available; otherwise the normal new-user or new-session logic applies. No configuration is required. See [Cross-domain architecture](https://github.com/nameless-analytics/nameless-analytics/#cross-domain-architecture).
+The Server-side Client Tag validates the session ID carried by a cross-domain link and ignores an invalid value without rejecting the event. No configuration is required. See [Cross-domain architecture](https://github.com/nameless-analytics/nameless-analytics/#cross-domain-architecture).
 
 ### API key for Streaming Protocol requests
 Enable **Add API key for Streaming Protocol** and enter a secret value before sending backend events. Every request declaring `event_origin: "Streaming Protocol"` must provide the same value in the `X-Api-Key` header and use the required `User-Agent`.
@@ -276,7 +275,7 @@ The provided setup and reporting functions expect `events_raw`. Use another name
 ### Change user and session cookie prefix
 The default cookie names are `na_u` and `na_s`. When this option is enabled, the value in **Cookie prefix** is prepended to both names: `brand` produces `brand_na_u` and `brand_na_s`.
 
-Changing the prefix prevents the client from reading cookies created under the previous names, so returning browsers are treated as new until the new cookies exist. See [Server-side cookies](https://github.com/nameless-analytics/nameless-analytics/#server-side-cookies).
+Changing the prefix prevents the Server-side Client Tag from reading cookies created under the previous names, so returning browsers are treated as new until the new cookies exist. See [Server-side cookies](https://github.com/nameless-analytics/nameless-analytics/#server-side-cookies).
 
 ### Change default session duration
 The session cookie expires after 30 minutes by default and is refreshed as website events are processed. Enable this option and set **Session duration** in minutes to use another positive value.
@@ -298,13 +297,13 @@ Print processing details in GTM Server Preview. **Disabled by default.** Enable 
 
 ## Nameless Analytics platform
 ### Project code
-Only for the [Nameless Analytics platform](https://namelessanalytics.com): leave it empty if you don't use it.
+Only for the [Nameless Analytics platform](https://namelessanalytics.com): leave it empty if you do not use it.
 
 Enter the code of the platform project that reads this server container. It is the value of the project's Google Cloud label `nameless_analytics`: `na-` followed by 12 letters or digits. Type the code itself, not a GTM variable. If several projects share the container, enter each code separated by a space.
 
-GTM monitoring reads the container through the platform's service account, which must be added to the container as a user with Read permission. It reads the container only when the code is in it, so only someone who can edit the container can give the platform access.
+GTM monitoring reads the container through the platform's service account, which must be added to the container as a user with Read permission. The platform reads a container only if it contains the project code, so access can only be granted by someone who can edit the container.
 
-The client doesn't use the code: no event carries it and it is not stored.
+The Server-side Client Tag does not use the code: no event carries it and it is not stored.
 
 
 
@@ -316,7 +315,7 @@ For a successfully processed event, the JSON response contains `status_code`, `r
 | Check | Expected result |
 |:---|:---|
 | Configuration | `CLIENT TAG CONFIGURATION` shows the expected endpoint and security settings. |
-| Request | The client identifies a `Website` request and a valid `page_view`. |
+| Request | The Server-side Client Tag identifies a `Website` request and a valid `page_view`. |
 | Identity | The cookie check reports the expected new or returning user and session state. |
 | Firestore | The user and session are created, added or updated successfully. |
 | BigQuery | The enriched payload is inserted successfully. |
